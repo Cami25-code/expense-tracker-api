@@ -1,3 +1,5 @@
+🇫🇷 [Lire en français](README.fr.md)
+
 # Expense Tracker API
 
 [![CI](https://github.com/Cami25-code/expense-tracker-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Cami25-code/expense-tracker-api/actions/workflows/ci.yml)
