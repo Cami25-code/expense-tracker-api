@@ -1,32 +1,33 @@
-"""
-Fixtures partagées par tous les tests.
-
-Principe clé : on ne teste JAMAIS contre la vraie base PostgreSQL.
-On utilise SQLite en mémoire, ultra rapide, recréée à zéro à chaque
-test → pas d'effets de bord entre tests, pas besoin de nettoyer.
-
-Analogie : c'est comme jouer un match amical sur un terrain
-d'entraînement identique en dimensions, plutôt que de risquer
-d'abîmer le vrai stade avant chaque match.
-"""
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import app.models  # noqa: F401  (déclenche l'enregistrement de tous les modèles)
+import app.models  # noqa: F401
+from app.core.limiter import limiter
 from app.db.session import Base, get_db
 from app.main import app
 
-SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///:memory:"
-
 engine = create_engine(
-    SQLALCHEMY_TEST_DATABASE_URL,
+    "sqlite:///:memory:",
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit():
+    """
+    Rate limiting désactivé par défaut : les tests créent des dizaines de comptes
+    et de connexions depuis la même « IP », ils seraient bloqués à tort.
+    Seuls les tests de test_rate_limit.py le réactivent.
+    """
+    limiter.enabled = False
+    limiter.reset()
+    yield
+    limiter.enabled = False
 
 
 @pytest.fixture()
